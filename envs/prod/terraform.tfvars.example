@@ -1,0 +1,8 @@
+# Modèle : copier en terraform.tfvars (jamais commité).
+# En CI, ces valeurs viennent des TF_VAR_ des workflows.
+# Le secret n'est JAMAIS mis ici : export TF_VAR_app_secret=... dans le shell.
+environment   = "prod"
+owner         = "equipe-novasphere"
+vpc_cidr      = "10.20.0.0/16"
+instance_type = "t3.micro"
+app_message   = "Bienvenue sur NovaSphere"

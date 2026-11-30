@@ -1,0 +1,110 @@
+name: terraform-pr
+
+# Sur chaque pull request vers main : fmt -check, validate, plan posté en commentaire.
+# Jamais pull_request_target : un workflow de PR ne doit pas recevoir de droits élargis.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # jeton OIDC pour AWS
+  pull-requests: write
+
+concurrency:
+  group: tf-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: eu-north-1
+  TF_IN_AUTOMATION: "true"
+  TF_VAR_owner: ${{ vars.OWNER || 'equipe-novasphere' }}
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.14.0"
+          terraform_wrapper: false
+      - name: terraform fmt -check
+        run: terraform fmt -check -recursive
+
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Scan de sécurité ; chaque constat est traité dans SECURITE.md.
+      - name: checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: envs
+          framework: terraform
+          download_external_modules: true
+          soft_fail: true
+          output_format: cli
+
+  plan:
+    needs: fmt
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - env: dev
+            vpc_cidr: 10.10.0.0/16
+            instance_type: t3.micro
+          - env: prod
+            vpc_cidr: 10.20.0.0/16
+            instance_type: t3.micro
+    defaults:
+      run:
+        working-directory: envs/${{ matrix.env }}
+    env:
+      TF_VAR_environment: ${{ matrix.env }}
+      TF_VAR_vpc_cidr: ${{ matrix.vpc_cidr }}
+      TF_VAR_instance_type: ${{ matrix.instance_type }}
+      TF_VAR_app_message: ${{ vars.APP_MESSAGE || 'Bienvenue sur NovaSphere' }}
+      # Chaque environnement ne reçoit que son propre secret.
+      TF_VAR_app_secret: ${{ matrix.env == 'prod' && secrets.APP_SECRET_PROD || secrets.APP_SECRET_DEV }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.14.0"
+          terraform_wrapper: false
+      - name: Connexion AWS par OIDC (aucune clé stockée)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      - name: terraform init
+        run: terraform init -input=false
+
+      - name: terraform validate
+        run: terraform validate -no-color
+
+      - name: terraform plan
+        run: |
+          terraform plan -input=false -no-color -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Poster le plan en commentaire
+        uses: actions/github-script@v7
+        env:
+          ENV_NAME: ${{ matrix.env }}
+        with:
+          script: |
+            const fs = require('fs');
+            let plan = fs.readFileSync(`envs/${process.env.ENV_NAME}/plan.txt`, 'utf8');
+            if (plan.length > 60000) plan = plan.slice(0, 60000) + '\n... (tronqué)';
+            const body = `### terraform plan : \`${process.env.ENV_NAME}\`\n<details><summary>Afficher le plan</summary>\n\n\`\`\`hcl\n${plan}\n\`\`\`\n</details>\n\n*Commit ${context.sha.substring(0, 7)}, run #${context.runNumber}*`;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });

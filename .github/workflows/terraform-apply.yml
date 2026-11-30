@@ -1,0 +1,147 @@
+name: terraform-apply
+
+# Au merge sur main : apply de dev (depuis le fichier de plan), puis apply de prod
+# derrière l'environnement GitHub "prod" protégé par approbation.
+# Déclenchement manuel (workflow_dispatch) : job de détection de dérive.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Action à lancer"
+        type: choice
+        options: [drift]
+        default: drift
+
+permissions:
+  contents: read
+  id-token: write # jeton OIDC pour AWS
+
+# Un seul run à la fois : pas de course sur le verrou du state.
+concurrency:
+  group: tf-apply
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-north-1
+  TF_IN_AUTOMATION: "true"
+  TF_VAR_owner: ${{ vars.OWNER || 'equipe-novasphere' }}
+  TF_VAR_app_message: ${{ vars.APP_MESSAGE || 'Bienvenue sur NovaSphere' }}
+
+jobs:
+  apply-dev:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: dev
+    defaults:
+      run:
+        working-directory: envs/dev
+    env:
+      TF_VAR_environment: dev
+      TF_VAR_vpc_cidr: 10.10.0.0/16
+      TF_VAR_instance_type: t3.micro
+      TF_VAR_app_secret: ${{ secrets.APP_SECRET_DEV }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.14.0"
+          terraform_wrapper: false
+      - name: Connexion AWS par OIDC (aucune clé stockée)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+      - run: terraform init -input=false
+      - name: terraform plan -out
+        run: terraform plan -input=false -no-color -out=tfplan
+      # Les variables éphémères ne sont pas enregistrées dans le plan : TF_VAR_app_secret est relu ici.
+      - name: terraform apply tfplan
+        run: terraform apply -input=false -no-color tfplan
+      - name: URL de dev
+        run: |
+          echo "### dev : http://$(terraform output -raw alb_dns_name)/" >> "$GITHUB_STEP_SUMMARY"
+
+  apply-prod:
+    if: github.event_name == 'push'
+    needs: apply-dev
+    runs-on: ubuntu-latest
+    environment: prod # environnement protégé : le job attend l'approbation d'un relecteur
+    defaults:
+      run:
+        working-directory: envs/prod
+    env:
+      TF_VAR_environment: prod
+      TF_VAR_vpc_cidr: 10.20.0.0/16
+      TF_VAR_instance_type: t3.micro
+      TF_VAR_app_secret: ${{ secrets.APP_SECRET_PROD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.14.0"
+          terraform_wrapper: false
+      - name: Connexion AWS par OIDC (aucune clé stockée)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+      - run: terraform init -input=false
+      - name: terraform plan -out
+        run: terraform plan -input=false -no-color -out=tfplan
+      - name: terraform apply tfplan
+        run: terraform apply -input=false -no-color tfplan
+      - name: URL de prod
+        run: |
+          echo "### prod : http://$(terraform output -raw alb_dns_name)/" >> "$GITHUB_STEP_SUMMARY"
+
+  drift:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - env: dev
+            vpc_cidr: 10.10.0.0/16
+            instance_type: t3.micro
+          - env: prod
+            vpc_cidr: 10.20.0.0/16
+            instance_type: t3.micro
+    defaults:
+      run:
+        working-directory: envs/${{ matrix.env }}
+    env:
+      TF_VAR_environment: ${{ matrix.env }}
+      TF_VAR_vpc_cidr: ${{ matrix.vpc_cidr }}
+      TF_VAR_instance_type: ${{ matrix.instance_type }}
+      TF_VAR_app_secret: ${{ matrix.env == 'prod' && secrets.APP_SECRET_PROD || secrets.APP_SECRET_DEV }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.14.0"
+          terraform_wrapper: false
+      - name: Connexion AWS par OIDC (aucune clé stockée)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+      - run: terraform init -input=false
+      # -detailed-exitcode : 0 = aucun écart, 1 = erreur, 2 = dérive détectée.
+      - name: Détection de dérive
+        run: |
+          set +e
+          terraform plan -input=false -no-color -detailed-exitcode
+          code=$?
+          set -e
+          if [ "$code" -eq 0 ]; then
+            echo "### ${{ matrix.env }} : aucune dérive" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$code" -eq 2 ]; then
+            echo "### ${{ matrix.env }} : DÉRIVE DÉTECTÉE" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Dérive détectée sur ${{ matrix.env }} : l'infrastructure ne correspond plus au code."
+            exit 2
+          else
+            exit "$code"
+          fi
