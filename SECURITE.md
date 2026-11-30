@@ -42,7 +42,7 @@ Le déchiffrement passe par la clé gérée `aws/ssm`, dont la politique de clé
 
 Le rôle `novasphere-ci` est défini dans `bootstrap/main.tf` :
 
-- **Confiance :** `aud = sts.amazonaws.com`, et `sub` limité à `repo:Yinlong05/novasphere` pour une pull request, la branche `main` ou les environnements `dev` et `prod`. Un fork ou un autre dépôt ne peut pas l'endosser.
+- **Confiance :** `aud = sts.amazonaws.com`, et `sub` limité à `repo:Yinlong05@139439343/novasphere@1477882401` (format GitHub à identifiants immuables : un dépôt renommé ou recréé sous le même nom ne peut pas usurper ce rôle) pour une pull request, la branche `main` ou les environnements `dev` et `prod`. Un fork ou un autre dépôt ne peut pas l'endosser.
 - **Droits :** `PowerUserAccess` (tous les services sauf IAM). Le droit IAM est **limité** aux rôles et profils `novasphere-*-web` et à `iam:PassRole` sur ces seuls rôles : la CI ne peut ni se donner plus de droits, ni toucher à un autre rôle.
 - **Session :** 1 h maximum.
 

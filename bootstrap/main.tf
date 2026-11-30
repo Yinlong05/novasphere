@@ -36,10 +36,10 @@ provider "aws" {
 variable "github_repo" {
   description = "Dépôt autorisé à endosser le rôle de CI (propriétaire/nom)."
   type        = string
-  default     = "Yinlong05/novasphere"
+  default     = "Yinlong05@139439343/novasphere@1477882401"
 
   validation {
-    condition     = can(regex("^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", var.github_repo))
+    condition     = can(regex("^[A-Za-z0-9-]+(@[0-9]+)?/[A-Za-z0-9._-]+(@[0-9]+)?$", var.github_repo))
     error_message = "github_repo doit être de la forme proprietaire/depot."
   }
 }
