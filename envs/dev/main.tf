@@ -18,7 +18,7 @@ locals {
 }
 
 module "web" {
-  source = "git::https://github.com/Yinlong05/terraform-aws-web-stack.git?ref=v1.0.0"
+  source = "git::https://github.com/Yinlong05/terraform-aws-web-stack.git?ref=v1.1.0"
 
   project               = var.project
   environment           = var.environment
