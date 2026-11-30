@@ -44,7 +44,7 @@ cd ..
 gh repo create novasphere --public --source=.
 ./scripts/github-setup.sh "$(cd bootstrap && terraform output -raw ci_role_arn)"
 git push -u origin main         # premier déploiement : apply dev, puis prod après approbation
-./scripts/github-setup.sh "$(cd bootstrap && terraform output -raw ci_role_arn)"   # protège main
+APPROVALS=0 ./scripts/github-setup.sh "$(cd bootstrap && terraform output -raw ci_role_arn)"   # protège main (0 approbation tant qu'un seul membre contribue)
 ```
 
 Ensuite, tout changement passe par une pull request :
@@ -52,6 +52,8 @@ Ensuite, tout changement passe par une pull request :
 2. la CI poste les plans dev et prod en commentaire ;
 3. un autre membre relit et approuve, puis on fait le merge ;
 4. la CI applique dev, puis prod après approbation de l'environnement `prod`.
+
+Sur un compte neuf, le premier apply peut échouer sur l'ASG (« Access denied when attempting to assume role … AWSServiceRoleForAutoScaling ») : le rôle lié au service vient d'être créé et n'est pas encore propagé. Relancer le job (`gh run rerun <id> --failed`) suffit.
 
 ## 4. Vérifier
 

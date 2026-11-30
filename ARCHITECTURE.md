@@ -41,6 +41,7 @@
 | Amorçage par `user_data` court (nginx + lecture du secret) | Simple, reproductible, sans image à maintenir | AMI Packer (temps de construction) |
 | Compte AWS personnel, CI par OIDC (`bootstrap/`) | Aucun accès au Learner Lab dans l'équipe ; l'OIDC évite toute clé stockée dans GitHub | Utilisateur IAM avec clés d'accès en secrets GitHub (clés longue durée, risque de fuite) |
 | Un rôle IAM par environnement, limité à `/novasphere/<env>/*` | Moindre privilège : la prod ne peut pas lire le secret de dev | Rôle unique partagé |
+| Région eu-north-1 (Stockholm) | Seule région autorisée sur le compte personnel (politique de contrôle de service du compte) ; proche de la France | us-east-1 : imposée par le Learner Lab uniquement, refusée sur ce compte |
 | Apply depuis un fichier de plan | Ce qui est appliqué est exactement ce qui a été planifié dans le job | `apply -auto-approve` sans plan |
 
 ## Extension choisie : tests de module (`terraform test`)

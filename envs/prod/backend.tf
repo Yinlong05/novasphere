@@ -1,4 +1,4 @@
-# Le bucket est créé à la CLI par scripts/bootstrap-backend.sh (pas de ressource aws_s3_bucket dans le lab).
+# Le bucket est créé à la CLI par scripts/bootstrap-backend.sh (le bucket qui porte le state ne peut pas être géré par ce même state).
 # Seule la clé diffère entre dev et prod.
 terraform {
   backend "s3" {

@@ -4,11 +4,11 @@
 
 | Membre | Rôle | Compte GitHub |
 |---|---|---|
-| Yinlong LI | MEMBRE_ROLE_1 | @GITHUB_1 |
-| MEMBRE_2 | MEMBRE_ROLE_2 | @GITHUB_2 |
-| MEMBRE_3 | MEMBRE_ROLE_3 | @GITHUB_3 |
+| Yinlong LI | Référent Git et référent AWS | Yinlong05 |
+| MEMBRE_2 | Membre | GITHUB_2 |
+| MEMBRE_3 | Membre | GITHUB_3 |
 
-**Compte AWS de l'équipe (référent AWS) :** compte AWS personnel de Yinlong LI (aucun membre n'a accès au Learner Lab ; CI par OIDC, cf. CdC §2) **Suppléant :** SUPPLEANT
+**Compte AWS de l'équipe (référent AWS) :** compte AWS personnel de Yinlong LI (aucun membre n'a accès au Learner Lab ; CI par OIDC, cf. CdC §2) **Suppléant :** aucun (seul membre disposant d'un compte AWS) ; le code permet de tout redéployer depuis un autre compte (`bootstrap-backend.sh`, `bootstrap/`, `github-setup.sh`)
 
 **Dépôts publics :**
 - projet : `Yinlong05/novasphere`
@@ -20,6 +20,7 @@ Collaborateurs : les membres de l'équipe et l'intervenant, personne d'autre.
 
 - **Application :** NovaSphere, le portail d'accueil d'une plateforme de services numériques. Nous gardons le contexte du cours.
 - **Ce que servent les instances :** une page web statique (nginx). Elle affiche le message d'accueil, l'environnement, l'identifiant de l'instance et la preuve que le secret a été chargé (empreinte tronquée).
+- **Région :** eu-north-1 (Stockholm), seule région autorisée sur le compte personnel ; us-east-1 est propre au Learner Lab.
 - **Environnements :** `dev` (déployé automatiquement au merge) et `prod` (déployé après approbation).
 - **Ressources :** préfixe `novasphere-<env>-`.
 
