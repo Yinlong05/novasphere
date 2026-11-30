@@ -6,7 +6,8 @@
 - Les branches se nomment `feat/…`, `fix/…`, `docs/…` ou `chore/…`. On travaille dans le dépôt de l'équipe, **jamais dans un fork** : un fork ne reçoit pas les secrets de la CI.
 - Les messages de commit suivent le format `type: description courte`, au présent (`feat: ajoute le job de dérive`).
 - Chacun commite **depuis son poste, sous son propre nom** (`git config user.name`, `git config user.email`).
-- Toute pull request est relue et approuvée par un **autre** membre. Un nouveau push annule l'approbation.
+- Toute modification passe par une pull request : `main` est protégée (pas de push direct, pas de force-push, règle appliquée aux administrateurs). Un nouveau push annule l'approbation.
+- Relecture : un **autre** membre approuve la PR. Tant qu'un seul membre contribue, le nombre d'approbations requises est à 0 (GitHub interdit d'approuver sa propre PR) ; il repasse à 1 dès qu'un second membre contribue (`APPROVALS=1 ./scripts/github-setup.sh <arn>`).
 - On ne fusionne pas si `fmt`, `validate` ou `plan` est en échec, ou si le plan contient une destruction inattendue.
 
 ## Terraform
