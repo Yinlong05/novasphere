@@ -1,12 +1,13 @@
 # Fiche de cadrage d'équipe (séance 8)
 
-**Équipe :** NOM_EQUIPE **Classe :** 5SRC2
+**Équipe :** Equipe 7 **Classe :** 5SRC2
 
 | Membre | Rôle | Compte GitHub |
 |---|---|---|
 | Yinlong LI | Référent Git et référent AWS | Yinlong05 |
-| MEMBRE_2 | Membre | GITHUB_2 |
-| MEMBRE_3 | Membre | GITHUB_3 |
+| Adrien CHIANTALASSA | Membre | — |
+| Sylvain WONG | Membre | — |
+| Kaci DJOUDI | Membre | — |
 
 **Compte AWS de l'équipe (référent AWS) :** compte AWS personnel de Yinlong LI (aucun membre n'a accès au Learner Lab ; CI par OIDC, cf. CdC §2) **Suppléant :** aucun (seul membre disposant d'un compte AWS) ; le code permet de tout redéployer depuis un autre compte (`bootstrap-backend.sh`, `bootstrap/`, `github-setup.sh`)
 
