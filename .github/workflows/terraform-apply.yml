@@ -27,7 +27,7 @@ env:
   AWS_REGION: eu-north-1
   TF_IN_AUTOMATION: "true"
   TF_VAR_owner: ${{ vars.OWNER || 'equipe-novasphere' }}
-  TF_VAR_app_message: ${{ vars.APP_MESSAGE || 'Bienvenue sur NovaSphere' }}
+  TF_VAR_app_message: ${{ vars.APP_MESSAGE || 'NovaSphere - demo soutenance' }}
 
 jobs:
   apply-dev:
